@@ -87,6 +87,29 @@ nav a[aria-current]{color:#fff;border-color:var(--gold)}
  <div><b>4 stages</b><span>Selection, starting, networking, growth</span></div>
  <div><b>3 support tracks</b><span>Incubation, prototype seed fund, accelerator</span></div>
 </div>
+
+<style>
+.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;border-top:6px solid var(--navy)}
+.col:nth-child(1){border-top-color:var(--red)}.col:nth-child(2){border-top-color:var(--gold)}
+.col h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.col h3 small{font-size:12px;font-weight:500;color:var(--mute)}
+.fi{display:block;padding:11px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.fi:hover b{text-decoration:underline}.fi b{display:block;font-weight:500;font-size:15px;line-height:1.4}
+.fi span{font-size:12.5px;color:var(--mute)}.dl{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;margin-right:6px}
+.dl.ok{background:var(--navy)}.tnb{display:inline-block;background:var(--gold);color:#1a1200;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:6px}
+.upd{color:var(--mute);font-size:14px;margin:-6px 0 18px}
+@media(max-width:900px){.feed{grid-template-columns:1fr}}
+</style>
+<div class="band alt"><div class="wrap">
+ <h2>Startup news and open calls</h2>
+ <p class="upd" id="upd">Loading today's updates…</p>
+ <div class="feed">
+  <div class="col"><h3>Open calls <small>apply before the last date</small></h3><div id="fc"></div></div>
+  <div class="col"><h3>Government updates <small>PIB</small></h3><div id="fg"></div></div>
+  <div class="col"><h3>Startup news <small>Inc42 · YourStory</small></h3><div id="fn"></div></div>
+ </div>
+ <p class="src">Headlines link to the original publisher. Open calls come from official agency pages; always confirm dates on the official page before applying. Updated automatically every morning.</p>
+</div></div>
 <div class="band"><div class="wrap">
  <h2>What founders get at JISIC</h2>
  <div class="grid" id="offer"></div>
@@ -370,7 +393,7 @@ textarea{min-height:96px;resize:vertical}
 .out{margin-top:20px;background:var(--alt);border-radius:14px;padding:20px}.out pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:14px;max-height:360px}
 @media(max-width:640px){.fl{grid-template-columns:1fr}}
 </style>
-<div class="ph"><div class="wrap"><h2>Apply to JISIC</h2><p>Choose the track that matches your stage. When you submit, you get a summary to send to JISIC@jnn.edu.in.</p></div></div>
+<div class="ph"><div class="wrap"><h2>Apply to JISIC</h2><p>Choose the track that matches your stage and submit online. You get a reference number and an email confirmation.</p></div></div>
 <div class="band"><div class="wrap">
 <p class="note" style="margin-bottom:20px">Prefer a printable form? Download the fillable PDF: <a href="forms/JISIC-Incubatee-Selection-Form.pdf">Incubatee Selection Form</a> · <a href="forms/JISIC-Prototype-Seed-Fund-Application.pdf">Prototype Seed Fund Application</a> · <a href="forms/JISIC-Accelerator-Seed-Fund-Application.pdf">Accelerator Seed Fund Application</a>. Fill it in, then email it to JISIC@jnn.edu.in.</p>
  <div class="tabs" role="tablist" id="ftabs"></div>
@@ -472,19 +495,58 @@ const fld=([l,t,req,w,opt])=>{if(Array.isArray(w)){opt=w;w=0;}const id="f"+(++fi
  else i=`<input id="${id}" name="${esc(l)}" type="${{t:"text",num:"number",tel:"tel",email:"email",url:"url",date:"date"}[t]}"${t==="num"?' min="0"':""}${r}>`;
  return `<div${w||t==="ta"?' class="w"':""}><label for="${id}">${l}${req?" *":""}</label>${i}</div>`;};
 $("#ftabs").innerHTML=Object.entries(F).map(([k,f],i)=>`<button role="tab" id="tab-${k}" aria-selected="${i===0}" data-f="${k}">${f.t}</button>`).join("");
-$("#forms").innerHTML=Object.entries(F).map(([k,f],i)=>`<form id="form-${k}" data-f="${k}" ${i?"hidden":""} novalidate><h3>${f.t}</h3>${f.s.map(([lg,fs])=>`<fieldset><legend>${lg}</legend><div class="fl">${fs.map(fld).join("")}</div></fieldset>`).join("")}<button class="btn r" type="submit">Submit application</button><div class="out" hidden></div></form>`).join("");
+$("#forms").innerHTML=Object.entries(F).map(([k,f],i)=>`<form id="form-${k}" data-f="${k}" ${i?"hidden":""} novalidate><h3>${f.t}</h3>${f.s.map(([lg,fs])=>`<fieldset><legend>${lg}</legend><div class="fl">${fs.map(fld).join("")}</div></fieldset>`).join("")}<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<button class="btn r" type="submit">Submit application</button><div class="out" hidden></div></form>`).join("");
 const showForm=k=>{document.querySelectorAll("#ftabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.f===k));document.querySelectorAll("#forms form").forEach(f=>f.hidden=f.dataset.f!==k);};
 $("#ftabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showForm(b.dataset.f);});
 document.querySelectorAll("[data-form]").forEach(a=>a.addEventListener("click",()=>showForm(a.dataset.form)));
-$("#forms").addEventListener("submit",e=>{e.preventDefault();const f=e.target;const out=f.querySelector(".out");
+
+const loadJsPDF=()=>window.jspdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";sc.onload=ok;sc.onerror=no;document.head.append(sc);});
+async function appPdf(title,groups,ref,submitted){
+ await loadJsPDF();const {jsPDF}=window.jspdf;const d=new jsPDF({unit:"pt",format:"a4"});const W=595,H=842,M=42;let y;
+ const logo=document.querySelector(".jis")?.src;
+ const head=()=>{d.setFillColor(10,61,36);d.rect(0,0,W,78,"F");d.setFillColor(233,169,44);d.rect(0,78,W,4,"F");
+  d.setFillColor(255,255,255);d.roundedRect(M,10,58,58,5,5,"F");if(logo)try{d.addImage(logo,"JPEG",M+2,12,54,54);}catch(e){}
+  d.setTextColor(255,255,255);d.setFont("helvetica","bold");d.setFontSize(16);d.text("JISIC FOUNDATION",M+72,36);
+  d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(207,230,215);d.text("J.N.N Innovation & Startup Incubation Center · Kannigaipair, Tiruvallur district",M+72,52);
+  d.setFontSize(8);d.setTextColor(74,99,85);d.text("JISIC Foundation · JISIC@jnn.edu.in · 73586 93266",M,H-20);d.text("Page "+d.getNumberOfPages(),W-M,H-20,{align:"right"});y=108;};
+ const need=h=>{if(y+h>H-40){d.addPage();head();}};
+ head();d.setTextColor(15,90,53);d.setFont("helvetica","bold");d.setFontSize(17);d.text(title,M,y);y+=20;
+ d.setFillColor(238,246,240);d.roundedRect(M,y,W-2*M,40,4,4,"F");d.setFontSize(10);d.setTextColor(16,35,26);
+ d.text(ref?("Reference number: "+ref):"Not yet submitted online: email this copy to JISIC@jnn.edu.in",M+12,y+16);
+ d.setFont("helvetica","normal");d.text("Date: "+submitted,M+12,y+31);y+=58;
+ for(const [lg,rows] of groups){if(!rows.length)continue;need(40);d.setFont("helvetica","bold");d.setFontSize(12);d.setTextColor(214,40,40);d.text(lg,M,y);
+  d.setDrawColor(233,169,44);d.setLineWidth(1);d.line(M,y+5,W-M,y+5);y+=22;
+  for(const [k,v] of rows){const kl=d.splitTextToSize(k,170),vl=d.splitTextToSize(String(v),W-2*M-185);const h=Math.max(kl.length,vl.length)*13+8;need(h);
+   d.setFont("helvetica","bold");d.setFontSize(9.5);d.setTextColor(15,90,53);d.text(kl,M,y);d.setFont("helvetica","normal");d.setTextColor(16,35,26);d.text(vl,M+185,y);
+   y+=h;d.setDrawColor(213,230,218);d.setLineWidth(.5);d.line(M,y-6,W-M,y-6);}y+=8;}
+ need(70);d.setFont("helvetica","normal");d.setFontSize(9);d.setTextColor(74,99,85);
+ d.text(d.splitTextToSize("Declaration: the applicant confirmed that the information given is true and agreed to abide by the JISIC Foundation Startup Incubation Policy. Keep this copy for your records and quote the reference number in all communication with JISIC.",W-2*M),M,y+6);
+ return d;}
+const API="https://script.google.com/macros/s/AKfycbzSX8VDa3a3LrTLai49QJ_oFeXWVARo8T-G9PKCE18etKLlHWc4NqPpEJFyMjbht4I2/exec";
+$("#forms").addEventListener("submit",async e=>{e.preventDefault();const f=e.target;const out=f.querySelector(".out");const btn=f.querySelector('button[type=submit]');
  const bad=[...f.elements].filter(x=>x.required&&(x.type==="checkbox"?!x.checked:!x.value.trim()));
  if(bad.length){out.hidden=false;out.innerHTML=`<b>Please complete ${bad.length} required field${bad.length>1?"s":""}.</b>`;bad[0].focus();return;}
+ const fields=[],groups=[];f.querySelectorAll("fieldset").forEach(fs=>{const g=[fs.querySelector("legend").textContent,[]];groups.push(g);fs.querySelectorAll("input,select,textarea").forEach(x=>{const v=x.type==="checkbox"?(x.checked?"Yes":"No"):x.value.trim();if(v){fields.push([x.name,v]);g[1].push([x.name,v]);}});});
+ const stamp=new Date().toLocaleString("en-IN",{day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"});const ttl=F[f.dataset.f].t;
+ const fname=r=>"JISIC "+ttl+(r?" "+r:"")+".pdf";
+ const pdfBtn=(r)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Download application (PDF)";b.addEventListener("click",async()=>{b.disabled=true;b.textContent="Preparing PDF…";try{(await appPdf(ttl,groups,r,stamp)).save(fname(r));b.textContent="Download again (PDF)";}catch(e){b.textContent="PDF unavailable – please print this page";}b.disabled=false;});return b;};
  const lines=[`JISIC Foundation · ${F[f.dataset.f].t}`,`Submitted: ${new Date().toLocaleString("en-IN")}`,""];
- f.querySelectorAll("fieldset").forEach(fs=>{lines.push("== "+fs.querySelector("legend").textContent+" ==");fs.querySelectorAll("input,select,textarea").forEach(x=>{const v=x.type==="checkbox"?(x.checked?"Yes":"No"):x.value.trim();if(v)lines.push(x.name+": "+v);});lines.push("");});
- const txt=lines.join("\n");const subj=encodeURIComponent(F[f.dataset.f].t+" – "+(f.elements[0].value||""));
- out.hidden=false;out.innerHTML=`<h3>Your application is ready to send</h3><p>Email this summary to <b>JISIC@jnn.edu.in</b>, with your pitch deck attached. You can also WhatsApp it to 73586 93266.</p><div class="btns" style="margin-bottom:12px"><button type="button" class="btn" data-copy>Copy summary</button><a class="btn r" href="mailto:JISIC@jnn.edu.in?subject=${subj}&body=${encodeURIComponent(txt)}">Open in email</a></div><pre></pre>`;
- out.querySelector("pre").textContent=txt;
- out.querySelector("[data-copy]").addEventListener("click",async ev=>{try{await navigator.clipboard.writeText(txt);ev.target.textContent="Copied";}catch{ev.target.textContent="Select the text below and copy";}});
+ fields.forEach(([k,v])=>lines.push(k+": "+v));const txt=lines.join("\n");
+ btn.disabled=true;btn.textContent="Submitting…";out.hidden=true;
+ try{
+  if(!/^https:\/\/script\.google\.com\//.test(API))throw new Error("no backend");
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({form:f.dataset.f,fields,website:f.querySelector('[name=website]')?.value||""})});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||"failed");
+  out.hidden=false;out.innerHTML=`<h3>Application received</h3><p>Your reference number is <b class="ref"></b>. Your application PDF has been downloaded, and a confirmation with the same PDF has been sent to your email. Our team will review your application within 10 working days.</p><p class="muted">Please email your pitch deck to JISIC@jnn.edu.in quoting this reference, if you have not shared a link.</p>`;
+  out.querySelector(".ref").textContent=j.ref;{const bx=document.createElement("div");bx.className="btns";bx.append(pdfBtn(j.ref));out.querySelector("h3").after(bx);try{(await appPdf(ttl,groups,j.ref,stamp)).save(fname(j.ref));}catch(e){}}
+  f.querySelectorAll("input,select,textarea").forEach(x=>{if(x.type==="checkbox")x.checked=false;else x.value="";});
+ }catch(err){
+  const subj=encodeURIComponent(F[f.dataset.f].t+" – "+(f.elements[0].value||""));
+  out.hidden=false;out.innerHTML=`<h3>We could not submit online just now</h3><p>Please email this summary to <b>JISIC@jnn.edu.in</b>, or WhatsApp it to 73586 93266.</p><div class="btns" style="margin-bottom:12px"><button type="button" class="btn" data-copy>Copy summary</button><a class="btn r" href="mailto:JISIC@jnn.edu.in?subject=${subj}&body=${encodeURIComponent(txt)}">Open in email</a></div><pre></pre>`;
+  out.querySelector("pre").textContent=txt;out.querySelector(".btns").append(pdfBtn(""));
+  out.querySelector("[data-copy]").addEventListener("click",async ev=>{try{await navigator.clipboard.writeText(txt);ev.target.textContent="Copied";}catch{ev.target.textContent="Select the text below and copy";}});
+ }finally{btn.disabled=false;btn.textContent="Submit application";out.scrollIntoView({block:"nearest"});}
 });
 
 const D=[["Chennai",5134],["Kancheepuram",1318],["Tiruvallur",916],["Chengalpattu",815]];
@@ -496,6 +558,30 @@ $("#plan").innerHTML=rows([["Weeks 1–2","Launch the website, open the first ca
 $("#eq").innerHTML=rows([["0. Ready JISIC","JISIC's MoA must allow it to hold shares; its CA confirms the income-tax position; JISIC opens a demat account."],["1. Term sheet","Percentage, price, instrument and rights agreed; Incubation Agreement signed."],["2. Capital check","Startup checks authorised capital and Articles (SH-7 if capital is increased)."],["3. Valuation","A registered valuer values the shares; the issue price cannot be lower (Rule 13(3))."],["4. Board meeting","Approves the issue, valuation, PAS-4 offer letter and a separate bank account; calls a general meeting."],["5. Special resolution","Shareholders approve the issue to JISIC; MGT-14 filed within 30 days."],["6. Offer and payment","PAS-4 sent to JISIC and recorded in PAS-5; JISIC pays from its bank account."],["7. Allotment","Board allots the shares; the money is not used until PAS-3 is filed."],["8. Filing and delivery","PAS-3 within 15 days of allotment; shares credited to JISIC's demat account; register of members updated."],["9. Rights","Share Subscription Agreement signed and Articles amended for JISIC's information, pre-emption and tag-along rights."]]);
 const AG=[["1. Term","The Agreement runs for the number of months in Schedule 2. JISIC's Board may extend it once by up to 12 months if milestones are being met."],["2. Services from JISIC","Facilities in Schedule 2; technical, business and sector mentoring with a structured review each quarter; access to J.N.N labs at internal rates; help applying to SISFS, NIDHI, TIDE 2.0, BIRAC and StartupTN; guidance on incorporation, DPIIT recognition, IP and compliance; introductions to industry, customers and investors. JISIC does not guarantee funding or commercial results."],["3. Incubatee obligations","Work on the Venture with at least one Founder full-time; incorporate within 3 months and obtain DPIIT recognition within 6 months; meet Schedule 3 milestones; attend monthly check-ins and quarterly reviews; report monthly and annually; follow the law and campus rules; acknowledge JISIC as incubator."],["4. Fees","The monthly incubation fee in Schedule 2 plus GST, by the 10th of each month. Lab and testing charges at actuals. Dues unpaid for 60 days may suspend services."],["5. Equity to JISIC","The Incubatee issues JISIC the agreed percentage of its fully diluted capital within 60 days of incorporation, by preferential allotment at not less than a registered valuer's price, documented by a Share Subscription Agreement. An LLP gives an equivalent profit and capital share. JISIC takes no equity for government grants it passes on."],["6. Seed funding","Governed by a separate sanction letter; released in tranches against milestones after utilisation certificates; misused funds are repayable with interest."],["7. Intellectual property","Incubatee IP belongs to the Incubatee. Where J.N.N faculty, students, funds or significant facilities contribute, the J.N.N IPR policy applies and is recorded in Schedule 4. Pre-existing IP stays with its owner."],["8. Confidentiality","Each party keeps the other's confidential information private during the Term and for 3 years after. Mentors and panel members are bound by confidentiality and conflict-of-interest rules."],["9. Use of facilities","At the Incubatee's own risk, with due care and only for the Venture; no sub-letting; liability for damage beyond fair wear and tear."],["10. Liability","JISIC, J.N.N Institutions and mentors are not liable for the Venture's decisions or debts. The Incubatee indemnifies JISIC for claims from its products, staff or breach of law. JISIC's liability is capped at 12 months' fees."],["11. Graduation","On meeting Schedule 3 outcomes or completing the Term in good standing; graduates join the JISIC alumni network."],["12. Termination","60 days' notice by either party; 30 days' notice by JISIC after two missed-milestone warnings or a breach; immediate for fraud, misuse of funds or illegal activity. On exit, dues are cleared and the space vacated within 15 days. Equity, IP, confidentiality and indemnity clauses survive."],["13. Disputes and law","Grievance process first, then a sole arbitrator under the Arbitration and Conciliation Act, 1996, seated at Chennai, in English. Indian law governs."],["14. General","Whole agreement; changes in writing; no assignment without JISIC's consent; notices to JISIC@jnn.edu.in. Executed on stamp paper as required in Tamil Nadu."]];
 $("#agc").innerHTML=AG.map(([h,p])=>`<h3>${h}</h3><p>${p}</p>`).join("");
+
+
+{const fmt=d=>new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+ const today=new Date();today.setHours(0,0,0,0);
+ const it=(x,extra="")=>{const a=document.createElement("a");a.className="fi";a.href=/^https:\/\//.test(x.link)?x.link:"#";a.rel="noopener";
+  const b=document.createElement("b");b.textContent=x.title;const sp=document.createElement("span");
+  if(extra){const t=document.createElement("i");t.className=extra.cls;t.style.fontStyle="normal";t.textContent=extra.text;sp.append(t);}
+  sp.append(document.createTextNode(x.source+" · "+fmt(x.date)));
+  if(x.tn){const t=document.createElement("i");t.className="tnb";t.style.fontStyle="normal";t.textContent="Tamil Nadu";sp.append(t);}
+  a.append(b,sp);return a;};
+ const own={title:"JISIC Foundation: applications for incubation, prototype seed fund and accelerator are open year-round",link:location.href.split("#")[0]+"#apply",source:"JISIC Foundation",date:new Date().toISOString()};
+ const fill=(id,arr,mk,empty)=>{const el=document.getElementById(id);el.replaceChildren(...arr.map(mk));if(!arr.length){const p=document.createElement("p");p.className="muted";p.textContent=empty;el.append(p);}};
+ const fallback=()=>{document.getElementById("upd").textContent="Live updates appear on the published website.";fill("fc",[own],x=>{const a=it(x);a.href="#apply";return a;},"");fill("fg",[],it,"No updates yet.");fill("fn",[],it,"No updates yet.");};
+ fetch("news.json",{cache:"no-cache"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+  document.getElementById("upd").textContent="Updated "+new Date(d.updated).toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+  const calls=(d.calls||[]).filter(c=>new Date(c.deadline)>=today);
+  const cl=calls.map(c=>{const days=Math.round((new Date(c.deadline)-today)/864e5);return it(c,{cls:"dl"+(days>14?" ok":""),text:days===0?"Last day today":`Last date ${fmt(c.deadline)} · ${days} day${days>1?"s":""} left`});});
+  const ownA=it(own);ownA.href="#apply";
+  document.getElementById("fc").replaceChildren(...cl,ownA);
+  const items=d.items||[];
+  fill("fg",items.filter(x=>x.cat==="gov"||x.cat==="calls").slice(0,6),x=>it(x),"No new government startup updates this week.");
+  const news=items.filter(x=>x.cat==="news");news.sort((a,b)=>(b.tn-a.tn)||(b.date>a.date?1:-1));
+  fill("fn",news.slice(0,7),x=>it(x),"No news yet.");
+ }).catch(fallback);}
 
 const go=()=>{const k=(location.hash.slice(1)||"home");const ok=V.some(v=>v[0]===k)?k:"home";
  document.querySelectorAll("[data-v]").forEach(s=>s.hidden=s.dataset.v!==ok);
